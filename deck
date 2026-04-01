@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Flashcard Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+  :root {
+    --bg: #f4efe6;
+    --surface: #fffcf7;
+    --surface2: #f0e9dc;
+    --ink: #1c1409;
+    --ink2: #3a2e1e;
+    --muted: #8a7560;
+    --border: #d4c4a8;
+    --border2: #bfae90;
+    --accent: #c0440f;
+    --accent-h: #9e3509;
+    --blue: #1a3d6b;
+    --blue-h: #122e52;
+    --green: #1a6b4a;
+    --green-h: #145838;
+    --gold: #b07d20;
+    --pill: #e8dece;
+    --correct-bg: #e6f4ec;
+    --wrong-bg: #faeee9;
+  }
+ 
+  html { scroll-behavior: smooth; }
+ 
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    font-size: 15px;
+  }
+ 
+  /* ── LAYOUT ── */
+  .layout { display: flex; min-height: 100vh; }
+ 
+  .sidebar {
+    width: 260px;
+    flex-shrink: 0;
+    background: var(--ink);
+    padding: 2rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+ 
+  .sidebar-logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: #f5ede0;
+    letter-spacing: -0.3px;
+    margin-bottom: 4px;
+  }
+ 
+  .sidebar-tagline {
+    font-size: 11px;
+    color: rgba(245,237,224,0.45);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 2.5rem;
+  }
+ 
+  .sidebar-section {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: rgba(245,237,224,0.3);
+    margin-bottom: 0.75rem;
+    font-weight: 500;
+  }
+ 
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: rgba(245,237,224,0.55);
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.18s;
+    margin-bottom: 2px;
+    border: none;
+    background: none;
+    width: 100%;
+    text-align: left;
+    font-family: 'DM Sans', sans-serif;
+  }
+ 
+  .nav-item:hover { background: rgba(255,255,255,0.07); color: #f5ede0; }
+  .nav-item.active { background: rgba(192,68,15,0.25); color: #f5b88a; }
+ 
+  .nav-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.6;
+    flex-shrink: 0;
+  }
+ 
+  .sidebar-stats {
+    margin-top: auto;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    padding-top: 1.25rem;
+  }
+ 
+  .sidebar-stat {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+ 
+  .sidebar-stat-label { font-size: 12px; color: rgba(245,237,224,0.4); }
+  .sidebar-stat-val { font-size: 14px; font-weight: 500; color: #f5ede0; }
+ 
+  /* ── MAIN ── */
+  .main { flex: 1; overflow-y: auto; }
+ 
+  /* ── SCREENS ── */
+  .screen { display: none; padding: 2.5rem 2.5rem 4rem; max-width: 760px; }
+  .screen.active { display: block; }
+ 
+  /* ── HOME ── */
+  .page-header { margin-bottom: 2rem; }
+  .page-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 32px;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .page-sub { font-size: 13px; color: var(--muted); }
+ 
+  .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 2rem;
+  }
+ 
+  .mode-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 1.25rem;
+    cursor: pointer;
+    transition: all 0.18s;
+    text-align: left;
+  }
+ 
+  .mode-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .mode-card.active-mode { border-color: var(--accent); border-width: 2px; background: #fff; }
+ 
+  .mode-icon {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+ 
+  .mode-name { font-size: 14px; font-weight: 500; color: var(--ink); margin-bottom: 4px; }
+  .mode-desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+ 
+  .cta-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 2.5rem; }
+ 
+  /* ── BUTTONS ── */
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 11px 28px;
+    border-radius: 99px;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn-primary:hover { background: var(--accent-h); }
+  .btn-primary:active { transform: scale(0.97); }
+ 
+  .btn-outline {
+    background: transparent;
+    border: 1.5px solid var(--border2);
+    color: var(--muted);
+    padding: 10px 22px;
+    border-radius: 99px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-outline:hover { border-color: var(--ink); color: var(--ink); }
+ 
+  .btn-blue {
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    padding: 11px 28px;
+    border-radius: 99px;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-blue:hover { background: var(--blue-h); }
+ 
+  .btn-green {
+    background: var(--green);
+    color: #fff;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 99px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-green:hover { background: var(--green-h); }
+ 
+  /* ── ADD CARDS SECTION ── */
+  .section-divider {
+    border-top: 1px solid var(--border);
+    padding-top: 1.75rem;
+    margin-top: 0.5rem;
+  }
+ 
+  .section-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 1rem;
+  }
+ 
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .form-full { margin-bottom: 10px; }
+ 
+  .field-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 5px;
+  }
+ 
+  .inp {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--surface);
+    color: var(--ink);
+    outline: none;
+    transition: border 0.15s;
+  }
+  .inp:focus { border-color: var(--accent); }
+  .inp.ta { resize: none; height: 68px; }
+ 
+  .form-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+ 
+  .card-list {
+    margin-top: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+ 
+  .card-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 13px;
+  }
+ 
+  .card-item-word { font-weight: 500; flex: 1; color: var(--ink); min-width: 0; }
+  .card-item-def { flex: 2; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-item-del {
+    background: none; border: none; color: var(--border2);
+    cursor: pointer; font-size: 18px; padding: 0 4px;
+    line-height: 1; transition: color 0.15s; flex-shrink: 0;
+  }
+  .card-item-del:hover { color: var(--accent); }
+ 
+  .empty-state {
+    text-align: center; padding: 2.5rem; color: var(--muted); font-size: 13px;
+    border: 1.5px dashed var(--border); border-radius: 12px; line-height: 1.6;
+  }
+ 
+  /* ── SESSION HEADER ── */
+  .session-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 1.5rem;
+  }
+ 
+  .back-btn {
+    background: none; border: 1.5px solid var(--border); color: var(--muted);
+    font-size: 13px; font-family: 'DM Sans', sans-serif; cursor: pointer;
+    padding: 7px 16px; border-radius: 99px; transition: all 0.15s;
+  }
+  .back-btn:hover { border-color: var(--ink); color: var(--ink); }
+ 
+  .session-title { font-size: 15px; font-weight: 500; color: var(--ink); }
+  .session-counter { margin-left: auto; font-size: 12px; color: var(--muted); }
+ 
+  .progress-wrap {
+    height: 5px; background: var(--surface2); border-radius: 99px;
+    overflow: hidden; margin-bottom: 2rem;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 99px; background: var(--accent);
+    transition: width 0.4s ease;
+  }
+ 
+  /* ── FLASHCARD MODE ── */
+  .fc-scene {
+    height: 260px; perspective: 1200px;
+    cursor: pointer; margin-bottom: 1.5rem;
+    user-select: none;
+  }
+ 
+  .fc-inner {
+    width: 100%; height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+  }
+ 
+  .fc-inner.flipped { transform: rotateY(180deg); }
+ 
+  .fc-face {
+    position: absolute; width: 100%; height: 100%;
+    backface-visibility: hidden; border-radius: 18px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 2.5rem; text-align: center;
+  }
+ 
+  .fc-front {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    position: relative; overflow: hidden;
+  }
+ 
+  .fc-front::before {
+    content: '';
+    position: absolute; top: -40px; right: -40px;
+    width: 140px; height: 140px; border-radius: 50%;
+    background: rgba(192,68,15,0.05);
+  }
+ 
+  .fc-front::after {
+    content: '';
+    position: absolute; bottom: -25px; left: -25px;
+    width: 90px; height: 90px; border-radius: 50%;
+    background: rgba(176,125,32,0.06);
+  }
+ 
+  .fc-back {
+    background: var(--ink2);
+    transform: rotateY(180deg);
+    border: 1.5px solid transparent;
+  }
+ 
+  .fc-label {
+    font-size: 10px; text-transform: uppercase;
+    letter-spacing: 2px; color: var(--muted);
+    margin-bottom: 12px; font-weight: 500;
+  }
+ 
+  .fc-label.light { color: rgba(245,237,224,0.4); }
+ 
+  .fc-word {
+    font-family: 'DM Serif Display', serif;
+    font-size: 36px; color: var(--ink); line-height: 1.15;
+  }
+ 
+  .fc-pos { font-size: 12px; color: var(--accent); margin-top: 8px; font-style: italic; }
+  .fc-hint { font-size: 11px; color: var(--border2); margin-top: 16px; }
+ 
+  .fc-def { font-size: 16px; color: #f0e4d0; line-height: 1.65; font-weight: 300; }
+  .fc-ex { font-size: 12px; color: rgba(232,201,122,0.65); margin-top: 14px; font-style: italic; line-height: 1.5; }
+ 
+  .fc-actions {
+    display: flex; gap: 12px; justify-content: center; margin-bottom: 1rem;
+  }
+ 
+  .btn-know {
+    background: var(--green); color: #fff; border: none;
+    padding: 11px 28px; border-radius: 99px; font-size: 14px;
+    font-weight: 500; font-family: 'DM Sans', sans-serif;
+    cursor: pointer; transition: background 0.15s;
+  }
+  .btn-know:hover { background: var(--green-h); }
+ 
+  .btn-skip {
+    background: transparent; border: 1.5px solid var(--border2);
+    color: var(--muted); padding: 10px 28px; border-radius: 99px;
+    font-size: 14px; font-family: 'DM Sans', sans-serif;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-skip:hover { border-color: var(--ink); color: var(--ink); }
+ 
+  /* ── MC MODE ── */
+  .mc-question-box {
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 18px; padding: 2rem; margin-bottom: 1.25rem; text-align: center;
+    position: relative; overflow: hidden;
+  }
+ 
+  .mc-question-box::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    background: var(--blue);
+    border-radius: 18px 18px 0 0;
+  }
+ 
+  .mc-prompt { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 14px; }
+  .mc-word { font-family: 'DM Serif Display', serif; font-size: 30px; color: var(--ink); }
+  .mc-pos { font-size: 12px; color: var(--accent); margin-top: 6px; font-style: italic; }
+ 
+  .mc-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1.25rem; }
+ 
+  .mc-opt {
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 12px; padding: 14px 16px; font-size: 13px;
+    color: var(--ink); cursor: pointer; text-align: left;
+    font-family: 'DM Sans', sans-serif; transition: all 0.15s; line-height: 1.5;
+  }
+ 
+  .mc-opt:hover:not(:disabled) { border-color: var(--blue); background: #eef3fb; }
+  .mc-opt.correct { background: var(--correct-bg); border-color: var(--green); color: #0d4028; pointer-events: none; }
+  .mc-opt.wrong { background: var(--wrong-bg); border-color: var(--accent); color: #7a2010; pointer-events: none; }
+  .mc-opt.neutral { pointer-events: none; opacity: 0.45; }
+ 
+  .mc-next { display: none; text-align: center; margin-top: 0.5rem; }
+  .mc-next.show { display: block; }
+ 
+  /* ── TYPE MODE ── */
+  .type-question-box {
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 18px; padding: 2rem; margin-bottom: 1.25rem; text-align: center;
+    position: relative; overflow: hidden;
+  }
+ 
+  .type-question-box::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    background: var(--green);
+    border-radius: 18px 18px 0 0;
+  }
+ 
+  .type-prompt { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 14px; }
+  .type-content { font-family: 'DM Serif Display', serif; font-size: 24px; color: var(--ink); line-height: 1.4; }
+ 
+  .type-input-wrap { margin-bottom: 1rem; }
+ 
+  .type-inp {
+    width: 100%; padding: 14px 18px;
+    border: 2px solid var(--border); border-radius: 12px;
+    font-size: 16px; font-family: 'DM Sans', sans-serif;
+    background: var(--surface); color: var(--ink); outline: none;
+    transition: border 0.15s; text-align: center;
+  }
+  .type-inp:focus { border-color: var(--blue); }
+  .type-inp.correct-border { border-color: var(--green); background: var(--correct-bg); }
+  .type-inp.wrong-border { border-color: var(--accent); background: var(--wrong-bg); }
+ 
+  .type-feedback {
+    text-align: center; font-size: 14px; min-height: 22px;
+    margin-bottom: 1rem; font-weight: 500;
+  }
+  .type-feedback.ok { color: var(--green); }
+  .type-feedback.bad { color: var(--accent); }
+ 
+  .type-actions { display: flex; gap: 10px; justify-content: center; }
+  .btn-next-type { display: none; }
+ 
+  /* ── RESULTS ── */
+  .results-box {
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 20px; padding: 3rem; text-align: center; margin-bottom: 1.5rem;
+  }
+ 
+  .result-ring {
+    width: 120px; height: 120px; border-radius: 50%;
+    border: 6px solid var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1.5rem; position: relative;
+  }
+ 
+  .result-score { font-family: 'DM Serif Display', serif; font-size: 42px; color: var(--accent); }
+  .result-total { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .result-msg { font-size: 16px; color: var(--ink); margin-top: 1.25rem; line-height: 1.6; font-style: italic; font-family: 'DM Serif Display', serif; }
+  .result-actions { display: flex; gap: 10px; justify-content: center; }
+ 
+  /* ── EXAMPLE SETS ── */
+  .sets-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 0.25rem;
+  }
+ 
+  .set-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+    cursor: pointer;
+    transition: all 0.18s;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+ 
+  .set-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .set-card.loaded { border-color: var(--green); background: #f0faf5; }
+ 
+  .set-card-top { display: flex; align-items: center; justify-content: space-between; }
+  .set-card-name { font-size: 13px; font-weight: 500; color: var(--ink); }
+  .set-card-count { font-size: 11px; color: var(--muted); background: var(--pill); padding: 2px 8px; border-radius: 99px; }
+  .set-card-desc { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .set-loaded-tag { font-size: 11px; color: var(--green); font-weight: 500; margin-top: 2px; display: none; }
+  .set-card.loaded .set-loaded-tag { display: block; }
+ 
+  /* ── SCROLLBAR ── */
+  .card-list::-webkit-scrollbar { width: 4px; }
+  .card-list::-webkit-scrollbar-track { background: transparent; }
+  .card-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+ 
+  /* ── RESPONSIVE ── */
+  @media (max-width: 640px) {
+    .sidebar { display: none; }
+    .screen { padding: 1.5rem 1.25rem 3rem; }
+    .mode-grid { grid-template-columns: 1fr; }
+    .mc-options { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+ 
+<div class="layout">
+ 
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">Flashcard Studio</div>
+    <div class="sidebar-tagline">Study smarter</div>
+ 
+    <div class="sidebar-section">Study modes</div>
+ 
+    <button class="nav-item active" id="nav-home" onclick="goHome()">
+      <span class="nav-dot"></span> Home &amp; deck
+    </button>
+    <button class="nav-item" id="nav-flash" onclick="selectAndStart('flash')">
+      <span class="nav-dot"></span> Flashcards
+    </button>
+    <button class="nav-item" id="nav-mc" onclick="selectAndStart('mc')">
+      <span class="nav-dot"></span> Multiple choice
+    </button>
+    <button class="nav-item" id="nav-type" onclick="selectAndStart('type')">
+      <span class="nav-dot"></span> Type it
+    </button>
+ 
+    <div class="sidebar-stats">
+      <div class="sidebar-stat">
+        <span class="sidebar-stat-label">Cards in deck</span>
+        <span class="sidebar-stat-val" id="sb-total">0</span>
+      </div>
+      <div class="sidebar-stat">
+        <span class="sidebar-stat-label">Known words</span>
+        <span class="sidebar-stat-val" id="sb-known">0</span>
+      </div>
+      <div class="sidebar-stat">
+        <span class="sidebar-stat-label">Sessions done</span>
+        <span class="sidebar-stat-val" id="sb-sessions">0</span>
+      </div>
+    </div>
+  </aside>
+ 
+  <!-- MAIN -->
+  <main class="main">
+ 
+    <!-- HOME SCREEN -->
+    <div class="screen active" id="screen-home">
+      <div class="page-header">
+        <div class="page-title">Your deck</div>
+        <div class="page-sub">Choose a mode and start studying, or add cards below.</div>
+      </div>
+ 
+      <div class="mode-grid">
+        <div class="mode-card active-mode" onclick="selectMode('flash')" id="mode-flash">
+          <div class="mode-icon" style="background:#faeee9">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#c0440f" stroke-width="1.5">
+              <rect x="2" y="4" width="16" height="12" rx="3"/>
+              <line x1="6" y1="10" x2="14" y2="10"/>
+              <line x1="10" y1="7" x2="10" y2="13"/>
+            </svg>
+          </div>
+          <div class="mode-name">Flashcards</div>
+          <div class="mode-desc">Flip cards, then mark know or don't know to track progress</div>
+        </div>
+ 
+        <div class="mode-card" onclick="selectMode('mc')" id="mode-mc">
+          <div class="mode-icon" style="background:#eaf0fb">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#1a3d6b" stroke-width="1.5">
+              <circle cx="10" cy="10" r="7"/>
+              <line x1="10" y1="7" x2="10" y2="11"/>
+              <circle cx="10" cy="13.5" r="0.75" fill="#1a3d6b"/>
+            </svg>
+          </div>
+          <div class="mode-name">Multiple choice</div>
+          <div class="mode-desc">Pick the right definition from 4 shuffled options</div>
+        </div>
+ 
+        <div class="mode-card" onclick="selectMode('type')" id="mode-type">
+          <div class="mode-icon" style="background:#e6f4ec">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#1a6b4a" stroke-width="1.5">
+              <rect x="2" y="5" width="16" height="10" rx="2.5"/>
+              <line x1="5" y1="10" x2="15" y2="10"/>
+              <line x1="5" y1="13" x2="10" y2="13"/>
+            </svg>
+          </div>
+          <div class="mode-name">Type it</div>
+          <div class="mode-desc">Type the word or definition from memory — enter to submit</div>
+        </div>
+      </div>
+ 
+      <div class="cta-row">
+        <button class="btn-primary" onclick="startSession()">Start studying</button>
+        <button class="btn-outline" onclick="document.getElementById('add-section').scrollIntoView({behavior:'smooth'})">+ Add cards</button>
+      </div>
+ 
+      <!-- EXAMPLE SETS -->
+      <div class="section-divider">
+        <div class="section-label">Example sets — click to load</div>
+        <div class="sets-grid" id="sets-grid"></div>
+      </div>
+ 
+      <!-- ADD CARDS -->
+      <div class="section-divider" id="add-section">
+        <div class="section-label">Add a new card</div>
+        <div class="form-grid">
+          <div>
+            <div class="field-label">Word / term</div>
+            <input class="inp" id="inp-word" placeholder="e.g. Ubiquitous"/>
+          </div>
+          <div>
+            <div class="field-label">Part of speech</div>
+            <input class="inp" id="inp-pos" placeholder="e.g. adjective"/>
+          </div>
+        </div>
+        <div class="form-full">
+          <div class="field-label">Definition</div>
+          <textarea class="inp ta" id="inp-def" placeholder="Write the definition here..."></textarea>
+        </div>
+        <div class="form-full">
+          <div class="field-label">Example sentence (optional)</div>
+          <input class="inp" id="inp-ex" placeholder='e.g. "Smartphones have become ubiquitous."'/>
+        </div>
+        <div class="form-actions">
+          <button class="btn-primary" onclick="addCard()" style="font-size:13px;padding:9px 22px">Add card</button>
+        </div>
+ 
+        <div class="card-list" id="card-list"></div>
+      </div>
+    </div>
+ 
+    <!-- FLASHCARD SCREEN -->
+    <div class="screen" id="screen-flash">
+      <div class="session-header">
+        <button class="back-btn" onclick="goHome()">← Back</button>
+        <span class="session-title">Flashcards</span>
+        <span class="session-counter" id="flash-counter">1 / 0</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-fill" id="flash-progress" style="width:0%"></div>
+      </div>
+ 
+      <div class="fc-scene" onclick="flipFlashcard()">
+        <div class="fc-inner" id="fc-inner">
+          <div class="fc-face fc-front">
+            <div class="fc-label">word</div>
+            <div class="fc-word" id="fc-word">—</div>
+            <div class="fc-pos" id="fc-pos"></div>
+            <div class="fc-hint">click to flip</div>
+          </div>
+          <div class="fc-face fc-back">
+            <div class="fc-label light">definition</div>
+            <div class="fc-def" id="fc-def"></div>
+            <div class="fc-ex" id="fc-ex"></div>
+          </div>
+        </div>
+      </div>
+ 
+      <div class="fc-actions">
+        <button class="btn-skip" onclick="flashNext(false)">Don't know</button>
+        <button class="btn-know" onclick="flashNext(true)">Know it</button>
+      </div>
+    </div>
+ 
+    <!-- MULTIPLE CHOICE SCREEN -->
+    <div class="screen" id="screen-mc">
+      <div class="session-header">
+        <button class="back-btn" onclick="goHome()">← Back</button>
+        <span class="session-title">Multiple choice</span>
+        <span class="session-counter" id="mc-counter"></span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-fill" id="mc-progress" style="width:0%"></div>
+      </div>
+ 
+      <div class="mc-question-box">
+        <div class="mc-prompt">What is the definition of...</div>
+        <div class="mc-word" id="mc-word">—</div>
+        <div class="mc-pos" id="mc-pos"></div>
+      </div>
+ 
+      <div class="mc-options" id="mc-options"></div>
+ 
+      <div class="mc-next" id="mc-next">
+        <button class="btn-blue" onclick="mcNext()" style="font-size:13px;padding:10px 26px">Next →</button>
+      </div>
+    </div>
+ 
+    <!-- TYPE IT SCREEN -->
+    <div class="screen" id="screen-type">
+      <div class="session-header">
+        <button class="back-btn" onclick="goHome()">← Back</button>
+        <span class="session-title">Type it</span>
+        <span class="session-counter" id="type-counter"></span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-fill" id="type-progress" style="width:0%"></div>
+      </div>
+ 
+      <div class="type-question-box">
+        <div class="type-prompt" id="type-prompt">Type the definition of:</div>
+        <div class="type-content" id="type-content">—</div>
+      </div>
+ 
+      <div class="type-input-wrap">
+        <input class="type-inp" id="type-inp" placeholder="Your answer..." autocomplete="off"/>
+      </div>
+ 
+      <div class="type-feedback" id="type-feedback"></div>
+ 
+      <div class="type-actions">
+        <button class="btn-green" id="btn-submit" onclick="checkType()">Check answer</button>
+        <button class="btn-blue btn-next-type" id="btn-next-type" onclick="typeNext()">Next →</button>
+      </div>
+    </div>
+ 
+    <!-- RESULTS SCREEN -->
+    <div class="screen" id="screen-results">
+      <div class="page-header">
+        <div class="page-title">Session complete</div>
+        <div class="page-sub">Here's how you did.</div>
+      </div>
+ 
+      <div class="results-box">
+        <div class="result-ring">
+          <div>
+            <div class="result-score" id="res-score">—</div>
+            <div class="result-total" id="res-total"></div>
+          </div>
+        </div>
+        <div class="result-msg" id="res-msg"></div>
+      </div>
+ 
+      <div class="result-actions">
+        <button class="btn-primary" onclick="startSession()">Study again</button>
+        <button class="btn-outline" onclick="goHome()">Back to deck</button>
+      </div>
+    </div>
+ 
+  </main>
+</div>
+ 
+<script>
+  let deck = [];
+  let currentMode = 'flash';
+  let sessionDeck = [];
+  let sessionIdx = 0;
+  let sessionScore = 0;
+  let sessions = 0;
+  let knownWords = new Set();
+  let fcFlipped = false;
+  let typeDir = 'word2def';
+  let answered = false;
+ 
+  function selectMode(m) {
+    currentMode = m;
+    ['flash','mc','type'].forEach(id => {
+      document.getElementById('mode-'+id).classList.remove('active-mode');
+    });
+    document.getElementById('mode-'+m).classList.add('active-mode');
+  }
+ 
+  function selectAndStart(m) {
+    if (deck.length < 2) { alert('Add at least 2 cards to your deck first.'); return; }
+    selectMode(m);
+    startSession();
+  }
+ 
+  function updateStats() {
+    document.getElementById('sb-total').textContent = deck.length;
+    document.getElementById('sb-known').textContent = knownWords.size;
+    document.getElementById('sb-sessions').textContent = sessions;
+  }
+ 
+  function addCard() {
+    const word = document.getElementById('inp-word').value.trim();
+    const pos  = document.getElementById('inp-pos').value.trim();
+    const def  = document.getElementById('inp-def').value.trim();
+    const ex   = document.getElementById('inp-ex').value.trim();
+    if (!word || !def) { alert('Please fill in at least a word and a definition.'); return; }
+    deck.push({ word, pos, def, ex });
+    document.getElementById('inp-word').value = '';
+    document.getElementById('inp-pos').value = '';
+    document.getElementById('inp-def').value = '';
+    document.getElementById('inp-ex').value = '';
+    document.getElementById('inp-word').focus();
+    renderCardList();
+    updateStats();
+  }
+ 
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && document.activeElement.id === 'inp-ex') addCard();
+  });
+ 
+  function renderCardList() {
+    const el = document.getElementById('card-list');
+    if (deck.length === 0) {
+      el.innerHTML = '<div class="empty-state">Your deck is empty.<br>Add your first card above to get started.</div>';
+      return;
+    }
+    el.innerHTML = deck.map((c, i) =>
+      `<div class="card-item">
+        <span class="card-item-word">${escHtml(c.word)}</span>
+        <span class="card-item-def">${escHtml(c.def)}</span>
+        <button class="card-item-del" onclick="deleteCard(${i})" title="Remove">×</button>
+      </div>`
+    ).join('');
+  }
+ 
+  function deleteCard(i) {
+    deck.splice(i, 1);
+    renderCardList();
+    updateStats();
+  }
+ 
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+ 
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+ 
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + id).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    if (id === 'home') document.getElementById('nav-home').classList.add('active');
+    else if (id === 'flash') document.getElementById('nav-flash').classList.add('active');
+    else if (id === 'mc') document.getElementById('nav-mc').classList.add('active');
+    else if (id === 'type') document.getElementById('nav-type').classList.add('active');
+  }
+ 
+  function goHome() { showScreen('home'); updateStats(); }
+ 
+  function startSession() {
+    if (deck.length < 2) { alert('Add at least 2 cards to your deck first.'); return; }
+    sessions++;
+    sessionDeck = shuffle(deck);
+    sessionIdx = 0;
+    sessionScore = 0;
+    if (currentMode === 'flash') startFlash();
+    else if (currentMode === 'mc') startMC();
+    else startType();
+  }
+ 
+  /* ── FLASH ── */
+  function startFlash() { fcFlipped = false; showScreen('flash'); renderFlash(); }
+ 
+  function renderFlash() {
+    if (sessionIdx >= sessionDeck.length) { showResults(); return; }
+    const c = sessionDeck[sessionIdx];
+    document.getElementById('fc-word').textContent = c.word;
+    document.getElementById('fc-pos').textContent = c.pos || '';
+    document.getElementById('fc-def').textContent = c.def;
+    document.getElementById('fc-ex').textContent = c.ex ? '"' + c.ex + '"' : '';
+    fcFlipped = false;
+    document.getElementById('fc-inner').classList.remove('flipped');
+    const pct = Math.round((sessionIdx / sessionDeck.length) * 100);
+    document.getElementById('flash-progress').style.width = pct + '%';
+    document.getElementById('flash-counter').textContent = (sessionIdx + 1) + ' / ' + sessionDeck.length;
+  }
+ 
+  function flipFlashcard() {
+    fcFlipped = !fcFlipped;
+    document.getElementById('fc-inner').classList.toggle('flipped', fcFlipped);
+  }
+ 
+  function flashNext(known) {
+    if (known) { knownWords.add(sessionDeck[sessionIdx].word); sessionScore++; }
+    sessionIdx++;
+    renderFlash();
+  }
+ 
+  /* ── MC ── */
+  function startMC() { showScreen('mc'); renderMC(); }
+ 
+  function renderMC() {
+    if (sessionIdx >= sessionDeck.length) { showResults(); return; }
+    answered = false;
+    const c = sessionDeck[sessionIdx];
+    document.getElementById('mc-word').textContent = c.word;
+    document.getElementById('mc-pos').textContent = c.pos || '';
+    const pct = Math.round((sessionIdx / sessionDeck.length) * 100);
+    document.getElementById('mc-progress').style.width = pct + '%';
+    document.getElementById('mc-counter').textContent = (sessionIdx + 1) + ' / ' + sessionDeck.length;
+    document.getElementById('mc-next').classList.remove('show');
+ 
+    const wrong = shuffle(deck.filter(x => x.word !== c.word)).slice(0, 3);
+    const opts = shuffle([c, ...wrong]);
+    document.getElementById('mc-options').innerHTML = opts.map(o =>
+      `<button class="mc-opt" onclick="mcAnswer(this,'${escHtml(o.word)}','${escHtml(c.word)}')">${escHtml(o.def)}</button>`
+    ).join('');
+  }
+ 
+  function mcAnswer(btn, chosen, correct) {
+    if (answered) return;
+    answered = true;
+    const corrCard = sessionDeck[sessionIdx];
+    document.querySelectorAll('.mc-opt').forEach(b => {
+      if (b === btn) {
+        b.classList.add(chosen === correct ? 'correct' : 'wrong');
+      } else if (b.textContent === corrCard.def) {
+        b.classList.add('correct');
+      } else {
+        b.classList.add('neutral');
+      }
+    });
+    if (chosen === correct) { sessionScore++; knownWords.add(correct); }
+    document.getElementById('mc-next').classList.add('show');
+  }
+ 
+  function mcNext() { sessionIdx++; renderMC(); }
+ 
+  /* ── TYPE ── */
+  function startType() { showScreen('type'); renderType(); }
+ 
+  function renderType() {
+    if (sessionIdx >= sessionDeck.length) { showResults(); return; }
+    const c = sessionDeck[sessionIdx];
+    typeDir = Math.random() < 0.5 ? 'word2def' : 'def2word';
+    const pct = Math.round((sessionIdx / sessionDeck.length) * 100);
+    document.getElementById('type-progress').style.width = pct + '%';
+    document.getElementById('type-counter').textContent = (sessionIdx + 1) + ' / ' + sessionDeck.length;
+ 
+    if (typeDir === 'word2def') {
+      document.getElementById('type-prompt').textContent = 'Type the definition of:';
+      document.getElementById('type-content').textContent = c.word + (c.pos ? ' (' + c.pos + ')' : '');
+    } else {
+      document.getElementById('type-prompt').textContent = 'Type the word for this definition:';
+      document.getElementById('type-content').textContent = c.def;
+    }
+ 
+    const inp = document.getElementById('type-inp');
+    inp.value = ''; inp.className = 'type-inp'; inp.disabled = false;
+    document.getElementById('type-feedback').textContent = '';
+    document.getElementById('type-feedback').className = 'type-feedback';
+    document.getElementById('btn-submit').style.display = 'inline-block';
+    document.getElementById('btn-next-type').style.display = 'none';
+    setTimeout(() => inp.focus(), 50);
+  }
+ 
+  function checkType() {
+    const c = sessionDeck[sessionIdx];
+    const inp = document.getElementById('type-inp');
+    const val = inp.value.trim().toLowerCase();
+    if (!val) return;
+    const correct = typeDir === 'word2def' ? c.def.toLowerCase() : c.word.toLowerCase();
+    const isOk = val === correct
+      || correct.startsWith(val) && val.length >= correct.length * 0.72
+      || (val.length > 3 && correct.includes(val));
+ 
+    inp.disabled = true;
+    const fb = document.getElementById('type-feedback');
+    if (isOk) {
+      inp.classList.add('correct-border');
+      fb.textContent = 'Correct!';
+      fb.className = 'type-feedback ok';
+      sessionScore++;
+      knownWords.add(c.word);
+    } else {
+      inp.classList.add('wrong-border');
+      fb.textContent = 'Answer: ' + (typeDir === 'word2def' ? c.def : c.word);
+      fb.className = 'type-feedback bad';
+    }
+    document.getElementById('btn-submit').style.display = 'none';
+    document.getElementById('btn-next-type').style.display = 'inline-block';
+  }
+ 
+  function typeNext() { sessionIdx++; renderType(); }
+ 
+  document.getElementById('type-inp').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      if (document.getElementById('btn-submit').style.display !== 'none') checkType();
+      else typeNext();
+    }
+  });
+ 
+  /* ── RESULTS ── */
+  function showResults() {
+    const total = sessionDeck.length;
+    const pct = Math.round((sessionScore / total) * 100);
+    document.getElementById('res-score').textContent = sessionScore;
+    document.getElementById('res-total').textContent = 'out of ' + total;
+    let msg = '';
+    if (pct === 100) msg = 'Perfect. You know this deck inside out.';
+    else if (pct >= 80) msg = 'Excellent session — almost there.';
+    else if (pct >= 60) msg = 'Good work. Keep reviewing the ones you missed.';
+    else if (pct >= 40) msg = 'Solid effort. A few more runs and it will click.';
+    else msg = 'Keep going. Repetition is how it sticks.';
+    document.getElementById('res-msg').textContent = msg;
+    showScreen('results');
+    updateStats();
+  }
+ 
+  /* ── EXAMPLE SETS ── */
+  const exampleSets = [
+    {
+      name: 'Academic words',
+      desc: 'Everyday academic English — essays, reports, discussions',
+      color: '#c0440f',
+      cards: [
+        { word: 'Analyse', pos: 'verb', def: 'To examine something in detail in order to understand or explain it.', ex: 'The researchers analysed the survey data carefully.' },
+        { word: 'Concept', pos: 'noun', def: 'An abstract idea or general principle used in thinking or discussion.', ex: 'The concept of sustainability is central to modern economics.' },
+        { word: 'Consistent', pos: 'adjective', def: 'Acting or occurring in the same way over time; not contradicting itself.', ex: 'Her results were consistent across all three experiments.' },
+        { word: 'Context', pos: 'noun', def: 'The circumstances that form the setting for an idea, statement, or event.', ex: 'You need to understand the historical context of the conflict.' },
+        { word: 'Derive', pos: 'verb', def: 'To obtain something from a source; to develop or originate from.', ex: 'Much of our modern law is derived from Roman traditions.' },
+        { word: 'Evaluate', pos: 'verb', def: 'To form a careful judgement about the quality or importance of something.', ex: 'Students are asked to evaluate the strengths of each argument.' },
+        { word: 'Factor', pos: 'noun', def: 'A circumstance, fact, or influence that contributes to a result or outcome.', ex: 'Economic inequality is a major factor in social unrest.' },
+        { word: 'Function', pos: 'noun', def: 'The purpose or role that something has in a particular situation.', ex: 'The function of this clause is to limit government power.' },
+        { word: 'Identify', pos: 'verb', def: 'To recognise or establish who or what something is.', ex: 'The study identifies three key barriers to learning.' },
+        { word: 'Impact', pos: 'noun', def: 'A strong effect or influence that something has on a situation or person.', ex: 'Climate change has a significant impact on global agriculture.' },
+        { word: 'Indicate', pos: 'verb', def: 'To point to or show something; to be a sign of something.', ex: 'The graph indicates a steady rise in temperatures since 1990.' },
+        { word: 'Interpret', pos: 'verb', def: 'To explain the meaning of something; to understand it in a particular way.', ex: 'Different scholars interpret this poem in very different ways.' },
+        { word: 'Issue', pos: 'noun', def: 'An important topic or problem for debate or discussion.', ex: 'Climate change is one of the most pressing issues of our time.' },
+        { word: 'Method', pos: 'noun', def: 'A particular procedure or way of doing something, especially in a systematic way.', ex: 'The researchers used a mixed-methods approach in their study.' },
+        { word: 'Principle', pos: 'noun', def: 'A fundamental truth or rule that serves as the basis for a system of belief or behaviour.', ex: 'The report is based on the principle of equal access to education.' },
+        { word: 'Process', pos: 'noun', def: 'A series of actions or steps taken to achieve a particular result.', ex: 'Learning a language is a long and gradual process.' },
+        { word: 'Significant', pos: 'adjective', def: 'Sufficiently large or important to have an effect or be worthy of attention.', ex: 'There has been a significant increase in online learning.' },
+        { word: 'Structure', pos: 'noun', def: 'The arrangement and organisation of parts within a whole.', ex: 'A clear essay structure makes your argument easier to follow.' },
+        { word: 'Theory', pos: 'noun', def: 'A set of ideas intended to explain something, based on evidence or reasoning.', ex: 'Darwin\'s theory of evolution changed how we understand biology.' },
+        { word: 'Variable', pos: 'noun', def: 'An element or factor that can change and affect the outcome of a study.', ex: 'Age was treated as an independent variable in the experiment.' }
+      ]
+    },
+    {
+      name: 'Grammar terms',
+      desc: 'Key grammar concepts for IELTS Writing & Speaking',
+      color: '#1a3d6b',
+      cards: [
+        { word: 'Clause', pos: 'noun', def: 'A group of words containing a subject and a verb that forms part of a sentence.', ex: 'Although it was raining, we went for a walk.' },
+        { word: 'Conditional', pos: 'noun', def: 'A sentence structure expressing a hypothetical situation and its consequence, typically using "if".', ex: 'If I had studied harder, I would have passed the exam.' },
+        { word: 'Passive voice', pos: 'noun', def: 'A verb form where the subject receives the action rather than performs it.', ex: 'The report was written by the research team.' },
+        { word: 'Relative clause', pos: 'noun', def: 'A clause that modifies a noun, introduced by who, which, that, or where.', ex: 'The scientist who discovered penicillin was Alexander Fleming.' },
+        { word: 'Cohesion', pos: 'noun', def: 'The way in which a text is logically connected through linking words and references.', ex: 'Furthermore, the data supports this conclusion.' },
+        { word: 'Discourse marker', pos: 'noun', def: 'A word or phrase that organises speech or writing, such as however, therefore, or in contrast.', ex: 'Nevertheless, the results were inconclusive.' },
+        { word: 'Participle', pos: 'noun', def: 'A verb form used as an adjective or to form compound tenses, e.g. running or broken.', ex: 'Having finished the report, she submitted it online.' },
+        { word: 'Gerund', pos: 'noun', def: 'A verb form ending in -ing that functions as a noun.', ex: 'Swimming is an excellent form of exercise.' },
+        { word: 'Apposition', pos: 'noun', def: 'Placing two noun phrases side by side where the second explains or identifies the first.', ex: 'My teacher, Mr. Smith, is very experienced.' },
+        { word: 'Ellipsis', pos: 'noun', def: 'The omission of words that are understood from context to avoid repetition.', ex: 'She can play piano and he can too.' },
+        { word: 'Collocation', pos: 'noun', def: 'A natural combination of words that frequently appear together.', ex: 'Make a decision — not do a decision.' },
+        { word: 'Inversion', pos: 'noun', def: 'Reversing the normal order of subject and verb, often for emphasis or in formal writing.', ex: 'Never have I seen such dedication.' },
+        { word: 'Conjunction', pos: 'noun', def: 'A word used to connect clauses, sentences, or words together, such as and, but, or because.', ex: 'She studied hard, yet she still found the exam difficult.' },
+        { word: 'Synonym', pos: 'noun', def: 'A word or phrase that means the same or nearly the same as another word.', ex: 'Happy and joyful are synonyms.' },
+        { word: 'Antonym', pos: 'noun', def: 'A word that means the opposite of another word.', ex: 'Hot and cold are antonyms.' }
+      ]
+    },
+    {
+      name: 'World capitals',
+      desc: 'Countries and their capital cities — great for Type it mode',
+      color: '#b07d20',
+      cards: [
+        { word: 'Tashkent', pos: 'capital', def: 'The capital and largest city of Uzbekistan, located in the northeast of the country.', ex: 'Tashkent is one of the oldest cities in Central Asia.' },
+        { word: 'Tokyo', pos: 'capital', def: 'The capital of Japan and one of the most populous cities in the world.', ex: 'Tokyo hosted the Summer Olympics in 2021.' },
+        { word: 'Canberra', pos: 'capital', def: 'The capital city of Australia, chosen as a compromise between Sydney and Melbourne.', ex: 'Canberra is home to the Australian Parliament House.' },
+        { word: 'Brasília', pos: 'capital', def: 'The capital of Brazil, a planned city built in the late 1950s in the country\'s interior.', ex: 'Brasília was designated a UNESCO World Heritage Site in 1987.' },
+        { word: 'Ottawa', pos: 'capital', def: 'The capital of Canada, located in the province of Ontario near the Quebec border.', ex: 'Ottawa is known for its annual tulip festival.' },
+        { word: 'Nairobi', pos: 'capital', def: 'The capital and largest city of Kenya, a major hub in East Africa.', ex: 'Nairobi hosts the headquarters of the UN Environment Programme.' },
+        { word: 'Wellington', pos: 'capital', def: 'The capital city of New Zealand, located at the southern tip of the North Island.', ex: 'Wellington is often called the windiest city in the world.' },
+        { word: 'Astana', pos: 'capital', def: 'The capital of Kazakhstan, renamed from Nur-Sultan in 2022, located on the steppe.', ex: 'Astana features striking futuristic architecture on the Kazakh steppe.' },
+        { word: 'Ankara', pos: 'capital', def: 'The capital of Turkey, located in the central Anatolian plateau, not Istanbul.', ex: 'Many people mistakenly think Istanbul is the capital, but it is Ankara.' },
+        { word: 'Pretoria', pos: 'capital', def: 'The administrative capital of South Africa, one of the country\'s three capital cities.', ex: 'South Africa has three capitals: Pretoria, Cape Town, and Bloemfontein.' },
+        { word: 'Reykjavik', pos: 'capital', def: 'The capital of Iceland and the world\'s northernmost capital of a sovereign state.', ex: 'Reykjavik runs almost entirely on geothermal and hydroelectric energy.' },
+        { word: 'Baku', pos: 'capital', def: 'The capital of Azerbaijan, situated on the western coast of the Caspian Sea.', ex: 'Baku blends a medieval old city with modern skyscrapers.' },
+        { word: 'Islamabad', pos: 'capital', def: 'The capital of Pakistan, a planned city built in the 1960s to replace Karachi as capital.', ex: 'Islamabad is known for its wide tree-lined avenues and orderly layout.' },
+        { word: 'Seoul', pos: 'capital', def: 'The capital and largest city of South Korea, home to nearly half the country\'s population.', ex: 'Seoul is one of the most technologically advanced cities in the world.' },
+        { word: 'Buenos Aires', pos: 'capital', def: 'The capital and largest city of Argentina, known for tango and European-style architecture.', ex: 'Buenos Aires is often called the Paris of South America.' }
+      ]
+    }
+  ];
+ 
+  let loadedSetIdx = -1;
+ 
+  function renderSets() {
+    const el = document.getElementById('sets-grid');
+    el.innerHTML = exampleSets.map((s, i) =>
+      `<div class="set-card ${loadedSetIdx === i ? 'loaded' : ''}" onclick="loadSet(${i})" id="set-card-${i}">
+        <div class="set-card-top">
+          <span class="set-card-name">${escHtml(s.name)}</span>
+          <span class="set-card-count">${s.cards.length} cards</span>
+        </div>
+        <div class="set-card-desc">${escHtml(s.desc)}</div>
+        <div class="set-loaded-tag">Loaded — deck ready</div>
+      </div>`
+    ).join('');
+  }
+ 
+  function loadSet(i) {
+    if (!confirm('This will replace your current deck with "' + exampleSets[i].name + '". Continue?')) return;
+    deck = exampleSets[i].cards.map(c => ({...c}));
+    knownWords = new Set();
+    loadedSetIdx = i;
+    renderSets();
+    renderCardList();
+    updateStats();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+ 
+  renderSets();
+  renderCardList();
+  updateStats();
+</script>
+</body>
+</html>
